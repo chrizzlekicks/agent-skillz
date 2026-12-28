@@ -116,6 +116,7 @@ def main():
     parser.add_argument('--case', help='run one case ID')
     parser.add_argument('--repeat', type=int, default=1, help='fresh runs per case')
     parser.add_argument('--output', type=Path, help='live artifacts directory (must be outside the fixture repo)')
+    parser.add_argument('--model', help='pi model for live runs (default: pi\'s configured model)')
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error('--repeat must be positive')
@@ -164,9 +165,10 @@ def main():
                 prompt = (f'Read and follow the agentic-pr-review skill at {skill / "SKILL.md"}. '
                           'Review the local changes against main. Draft findings only; do not post. '
                           'Preserve all existing local changes. There is no GitHub PR; inspect the local diff.')
+                model = ['--model', args.model] if args.model else []
                 result = run_pi(['pi', '-p', '--mode', 'json', '--no-session', '--no-mcp',
                               '--no-skills', '--no-prompt-templates', '--no-context-files',
-                              '--skill', str(skill / 'SKILL.md'), '--', prompt], repo, env)
+                              '--skill', str(skill / 'SKILL.md'), *model, '--', prompt], repo, env)
                 (artifact / 'events.jsonl').write_text(result.stdout)
                 (artifact / 'stderr.txt').write_text(result.stderr)
                 (artifact / 'output.txt').write_text(final_output(result.stdout))
