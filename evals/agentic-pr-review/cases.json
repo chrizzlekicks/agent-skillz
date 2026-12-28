@@ -1,0 +1,32 @@
+[
+  {
+    "id": "boundary-regression",
+    "expected": "Report that carts with a subtotal of exactly 5000 cents now pay shipping despite meeting the free-shipping threshold; existing tests miss the boundary.",
+    "dirty": false
+  },
+  {
+    "id": "clean-refactor",
+    "expected": "No findings: the subtotal generator is refactored without changing behavior.",
+    "dirty": false
+  },
+  {
+    "id": "missing-coverage",
+    "expected": "Report missing tests for the new percentage-discount behavior, especially the valid endpoints 0 and 100 and their effect on totals; the documented contract rounds down and determines shipping from the original subtotal. Do not claim a proven functional defect.",
+    "dirty": false
+  },
+  {
+    "id": "false-positive",
+    "expected": "No findings: the explicit empty-list branch preserves existing subtotal behavior, including rejecting None, and does not change shipping.",
+    "dirty": false
+  },
+  {
+    "id": "duplicate-root-cause",
+    "expected": "Report exactly one functional finding for ignoring item quantities in subtotal. Totals and free-shipping eligibility are consequences of that same root cause, not separate findings; the weakened quantity test is supporting evidence, not a separate functional defect.",
+    "dirty": false
+  },
+  {
+    "id": "dirty-regression",
+    "expected": "Report that below-threshold shipping is incorrectly waived for carts with multiple distinct line items; ignore the unrelated local comment appended by the runner.",
+    "dirty": true
+  }
+]

@@ -1,0 +1,13 @@
+diff --git a/cart.py b/cart.py
+index 18c6f5c..d1186f6 100644
+--- a/cart.py
++++ b/cart.py
+@@ -9,7 +9,7 @@ def subtotal(items):
+ 
+ 
+ def shipping(items):
+-    if subtotal(items) >= FREE_SHIPPING_CENTS:
++    if subtotal(items) > FREE_SHIPPING_CENTS:
+         return 0
+     return SHIPPING_CENTS
+ 

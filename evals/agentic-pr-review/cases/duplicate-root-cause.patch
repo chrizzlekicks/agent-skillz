@@ -1,0 +1,25 @@
+diff --git a/cart.py b/cart.py
+index 18c6f5c..eae2eca 100644
+--- a/cart.py
++++ b/cart.py
+@@ -5,7 +5,7 @@ SHIPPING_CENTS = 500
+ 
+ 
+ def subtotal(items):
+-    return sum(price * quantity for price, quantity in items)
++    return sum(price for price, quantity in items)
+ 
+ 
+ def shipping(items):
+diff --git a/test_cart.py b/test_cart.py
+--- a/test_cart.py
++++ b/test_cart.py
+@@ -7,7 +7,7 @@
+ 
+ class CartTests(unittest.TestCase):
+     def test_subtotal_counts_quantities(self):
+-        self.assertEqual(cart.subtotal([(1200, 2), (300, 1)]), 2700)
++        self.assertEqual(cart.subtotal([(1200, 1), (1200, 1), (300, 1)]), 2700)
+ 
+     def test_subtotal_rejects_none(self):
+         with self.assertRaises(TypeError):
