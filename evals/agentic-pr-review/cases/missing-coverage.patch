@@ -1,0 +1,21 @@
+diff --git a/cart.py b/cart.py
+index 18c6f5c..19e7911 100644
+--- a/cart.py
++++ b/cart.py
+@@ -14,8 +14,14 @@ def shipping(items):
+     return SHIPPING_CENTS
+ 
+ 
+-def total(items):
+-    return subtotal(items) + shipping(items)
++def total(items, discount_percent=0):
++    """Apply an integer discount from 0 to 100 inclusive to the subtotal.
++
++    Round discounted cents down; shipping eligibility uses the original subtotal.
++    Values outside this range are not supported.
++    """
++    discounted = subtotal(items) * (100 - discount_percent) // 100
++    return discounted + shipping(items)
+ 
+ 
+ def qualifies_for_free_shipping(items):

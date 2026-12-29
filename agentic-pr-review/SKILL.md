@@ -25,7 +25,7 @@ For each one, start a subagent with the full text of `references/reviewer-contra
 
 ## 2. Merge and pre-filter
 
-Merge findings that describe the same problem; review agents often flag one issue at several lines. Keep the clearest location and wording.
+Merge findings that describe the same problem; review agents often flag one issue at several lines. Fold a missing regression test for the same failure scenario into the functional finding as supporting evidence, not a separate finding. Keep independent coverage gaps separate. Keep the clearest location and wording.
 
 Then drop findings with no impact even if true: style, naming, wording, preference, speculative cleanup. Never drop a finding here that claims wrong behavior, a security problem or data loss. When in doubt, keep it; step 4 decides. Keep dropped findings for the report.
 
@@ -33,13 +33,14 @@ Then drop findings with no impact even if true: style, naming, wording, preferen
 
 For every remaining finding that claims a defect, whatever severity label the review agent gave it:
 
-1. Run `/team-peach:assumption-challenger` once for the finding. Go through its six counter-arguments. Use only the outcome: a counter-argument that holds (for example, an ADR says the behaviour is intended, or another code path produces the same symptom) makes the finding refuted, or lowers its Evidence score in step 4. Ignore the percentage it computes; the score in step 4 replaces it. Record one line per finding: upheld, refuted, or which counter-argument lowers its Evidence score.2. Unless the finding is about a missing test or a doc mismatch, try to reproduce it with a test:
+1. Run `/team-peach:assumption-challenger` once for the finding. Go through its six counter-arguments. Use only the outcome: a counter-argument that holds (for example, an ADR says the behaviour is intended, or another code path produces the same symptom) makes the finding refuted, or lowers its Evidence score in step 4. Ignore the percentage it computes; the score in step 4 replaces it. Record one line per finding: upheld, refuted, or which counter-argument lowers its Evidence score.
+2. Unless the finding is about a missing test or a doc mismatch, try to reproduce it with a test:
    1. Write the smallest test that fails if the claim is true. Use the repo's own test helpers and style.
-   2. Append it temporarily to the real test file, so the helpers are the real ones. Do not use a separate scratch file with copied helpers.
+   2. Use an isolated temporary worktree for validation, preserving the original working tree and any existing staged, unstaged or untracked changes. Include any relevant local changes without modifying the originals. Append the test temporarily to the real test file there, so the helpers are the real ones. Do not use a separate scratch file with copied helpers.
    3. Set up the test environment as `references/test-setup.md` describes: use the repo's documented command and start only the services the test needs. When the test run ends, stop the services you started.
-   4. Run it through a cheap subagent if available, otherwise yourself. Then restore the file with `git checkout -- <file>` (or delete a new file) and confirm `git status --short` is empty.
+   4. Run it through a cheap subagent if available, otherwise yourself. Remove the isolated worktree when finished, without discarding changes in the original working tree. Verify the original changes are preserved; do not require a clean status.
    5. Keep the test source and the exact failure text.
-3. For a missing-test finding, do not just read the code. Break the code that the finding says is unprotected, in the smallest way its failure scenario describes, and run only the tests of the module that owns that code. Then restore the file as in step 2.4 and confirm `git status --short` is empty.
+3. For a missing-test finding, compare the behavior and coverage with the base ref and identify the contract that requires the behavior. Do not promote pre-existing behavior as a new coverage gap unless the PR introduces or makes the gap worse. Do not just read the code: in an isolated temporary worktree, break the code that the finding says is unprotected, in the smallest way its failure scenario describes, and run only the tests of the module that owns that code. Clean up and verify preservation as in step 2.4.
    - If any existing test fails, the behaviour is already covered: drop the finding as refuted, and record which test caught it.
    - If no test fails, keep the finding and classify it as verified by breaking.
    - If running the tests is not possible, read the code and tests instead and say so in the report.
@@ -68,7 +69,7 @@ Score every finding that was not refuted, yourself and in one pass, without suba
 
 Rate the impact of these two types consistently:
 
-- **Missing test:** a finding that survived the break-and-test check is already known to be untested. Rate it 2 if the untested behavior would visibly break for users on a normal path, 1 if it is an edge case or only affects maintainability, 0 if it is only completeness. **Keep a missing-test finding only at a total of 6.**
+- **Missing test:** require a contract-grounded behavior introduced or made worse by the PR, confirmed by comparison with the base ref. A finding that survived the break-and-test check is already known to be untested. Rate it 2 if the untested behavior would visibly break for users on a normal path, 1 if it is an edge case or only affects maintainability, 0 if it is only completeness. **Keep a missing-test finding only at a total of 6.**
 - **Inaccurate doc or comment:** 1 if following it would lead someone to make a wrong code change. 0 if it is only imprecise, incomplete or outdated history.
 
 Total 0–6. **Keep 5–6. Drop 4 or less.** When in doubt, drop: the goal is comments the author will act on, not a complete audit. If the user asks for only must-fix findings, keep 6 only.

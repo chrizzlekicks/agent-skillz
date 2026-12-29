@@ -1,0 +1,13 @@
+diff --git a/cart.py b/cart.py
+index 18c6f5c..1992ce7 100644
+--- a/cart.py
++++ b/cart.py
+@@ -5,6 +5,8 @@ SHIPPING_CENTS = 500
+ 
+ 
+ def subtotal(items):
++    if type(items) is list and not items:
++        return 0
+     return sum(price * quantity for price, quantity in items)
+ 
+ 
