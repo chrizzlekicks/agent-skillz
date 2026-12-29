@@ -153,6 +153,8 @@ def main():
                 artifact.mkdir(exist_ok=False)
                 skill = root / 'skill'
                 shutil.copytree(SKILL, skill)
+                # The skill reads this sibling by relative path.
+                shutil.copytree(SKILL.parent / 'assumption-challenger', root / 'assumption-challenger')
                 bindir = root / 'bin'
                 bindir.mkdir()
                 ghlog = root / 'gh.log'

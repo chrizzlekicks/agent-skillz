@@ -33,7 +33,7 @@ Then drop findings with no consequence, as step 4 defines it, so they are not te
 
 For every remaining finding that claims a defect, whatever severity label the review agent gave it:
 
-1. Run `/team-peach:assumption-challenger` once for the finding. Go through its six counter-arguments. Use only the outcome: a counter-argument that holds (for example, an ADR says the behaviour is intended, or another code path produces the same symptom) makes the finding refuted. Ignore the percentage it computes. Write down the six answers for each finding before testing it.
+1. Run the `assumption-challenger` skill (`../assumption-challenger/SKILL.md`, relative to this skill's directory) once for the finding. Go through its six counter-arguments. Use only the outcome: a counter-argument that holds (for example, an ADR says the behaviour is intended, or another code path produces the same symptom) makes the finding refuted. Ignore the percentage it computes. Write down the six answers for each finding before testing it.
 2. Unless the finding is about a missing test or a doc mismatch, try to reproduce it with a test:
    1. Write the smallest test that fails if the claim is true. Use the repo's own test helpers and style.
    2. Append it temporarily to the real test file, so the helpers are the real ones. Do not use a separate scratch file with copied helpers.
