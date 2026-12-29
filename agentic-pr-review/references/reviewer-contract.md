@@ -37,7 +37,7 @@ End with a one-line list of what you checked and found clean.
 
 - Report every finding for which you can write a concrete failure scenario: specific inputs or state leading to a specific wrong result. For a missing test or a misleading comment, the scenario is the plausible mistake it would let through.
 - Always report security and data loss problems, even when you cannot complete the scenario; say what is missing from it.
-- Do not filter on confidence. Give the number as information: later steps test and score every finding.
+- Do not filter on confidence. Give the number as information: later steps test and filter the findings.
 
 ## Credit
 
