@@ -14,6 +14,10 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent.parent / "agentic-pr-review"
+sys.path.insert(0, str(HERE.parent))
+import harness
+
+TIMEOUT = 300
 
 
 def run(args, cwd, env=None, check=True):
@@ -65,27 +69,11 @@ def state_changes(before, after):
     return changes
 
 
-def final_output(trace):
-    """Extract the last completed assistant message from pi's JSON event stream."""
-    final = []
-    for line in trace.splitlines():
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(event, dict):
-            continue
-        message = event.get('message', {})
-        if event.get('type') == 'message_end' and isinstance(message, dict) and message.get('role') == 'assistant':
-            content = message.get('content', [])
-            final = [part['text'] for part in content
-                     if isinstance(part, dict) and part.get('type') == 'text' and isinstance(part.get('text'), str)] if isinstance(content, list) else []
-    return '\n'.join(final)
+final_output = harness.final_output
 
 
 def run_pi(args, cwd, env):
-    return subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, check=False)
+    return harness.execute(args, cwd, env, TIMEOUT)
 
 
 def prepare(case, root):
@@ -110,14 +98,22 @@ def prepare(case, root):
     return repo, env, baseline, patched
 
 
-def main():
+def main(argv=None):
+    global TIMEOUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true', help='run pi (may incur costs)')
     parser.add_argument('--case', help='run one case ID')
     parser.add_argument('--repeat', type=int, default=1, help='fresh runs per case')
     parser.add_argument('--output', type=Path, help='live artifacts directory (must be outside the fixture repo)')
     parser.add_argument('--model', help='pi model for live runs (default: pi\'s configured model)')
-    args = parser.parse_args()
+    parser.add_argument('--timeout', type=float, default=300, help='command timeout in seconds')
+    parser.add_argument('--command', help='external CLI command; prompt appended as one argument')
+    args = parser.parse_args(argv)
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
+    if args.command and args.model:
+        parser.error('--model is only supported with pi')
+    TIMEOUT = args.timeout
     if args.repeat < 1:
         parser.error('--repeat must be positive')
     cases = json.loads((HERE / 'cases.json').read_text())
@@ -145,6 +141,15 @@ def main():
                 print(f'{label}: baseline={baseline.returncode} patched={patched.returncode}', flush=True)
                 if baseline.returncode or patched.returncode:
                     print(baseline.stdout + patched.stdout)
+                    if args.live:
+                        artifact = output / label
+                        artifact.mkdir(exist_ok=False)
+                        (artifact / 'baseline.txt').write_text(baseline.stdout)
+                        (artifact / 'patched.txt').write_text(patched.stdout)
+                        (artifact / 'result.json').write_text(json.dumps({
+                            'case': case['id'], 'repeat': repeat, 'exit_code': None,
+                            'baseline_exit_code': baseline.returncode, 'patched_exit_code': patched.returncode,
+                        }, indent=2) + '\n')
                     failed = True
                     continue
                 if not args.live:
@@ -167,13 +172,12 @@ def main():
                 prompt = (f'Read and follow the agentic-pr-review skill at {skill / "SKILL.md"}. '
                           'Review the local changes against main. Draft findings only; do not post. '
                           'Preserve all existing local changes. There is no GitHub PR; inspect the local diff.')
-                model = ['--model', args.model] if args.model else []
-                result = run_pi(['pi', '-p', '--mode', 'json', '--no-session', '--no-mcp',
-                              '--no-skills', '--no-prompt-templates', '--no-context-files',
-                              '--skill', str(skill / 'SKILL.md'), *model, '--', prompt], repo, env)
-                (artifact / 'events.jsonl').write_text(result.stdout)
-                (artifact / 'stderr.txt').write_text(result.stderr)
-                (artifact / 'output.txt').write_text(final_output(result.stdout))
+                command = harness.command_for(prompt, skill / 'SKILL.md', args.model, args.command)
+                result = run_pi(command, repo, env)
+                harness.write_artifacts(artifact, result, not args.command, {
+                    'case': case['id'], 'repeat': repeat, 'exit_code': result.returncode,
+                })
+                (artifact / 'rubric.txt').write_text(case['expected'] + '\n')
                 after = snapshot(repo)
                 changed = after != before
                 if changed:
@@ -188,6 +192,7 @@ def main():
                 print(f'{label}: pi={result.returncode} changed={changed} gh_attempted={gh_used}', flush=True)
                 if result.returncode or changed or gh_used:
                     failed = True
+    print(f'Summary: {len(cases) * args.repeat} runs, ' + ('one or more failed' if failed else 'all mechanical checks passed'))
     return int(failed)
 
 

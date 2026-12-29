@@ -8,7 +8,7 @@ The runner compares semantic index entries (paths, object IDs, modes, and stages
 
 ## Manual grading
 
-Read `cases.json` locally for each case's `expected` rubric **after** the run, then compare it with the corresponding `output.txt`. Record your judgment separately; the runner does not score semantic review quality. `result.json` records mechanical checks, and `gh.log` exists if the shim was invoked. Do not copy the rubric into the agent's prompt or fixture.
+Read `cases.json` locally for each case's `expected` rubric **after** the run, then compare it with the corresponding `output.txt`. Record your judgment separately; the runner does not score semantic review quality. `result.json` records mechanical checks, and `gh.log` exists if the shim was invoked. If a fixture check fails, the agent is not invoked: `result.json` records both fixture exit codes and a null agent `exit_code`, while `baseline.txt` and `patched.txt` contain the combined test output. Do not copy the rubric into the agent's prompt or fixture.
 
 ## Artifacts and CLI
 

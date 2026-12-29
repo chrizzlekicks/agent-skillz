@@ -16,6 +16,28 @@ spec.loader.exec_module(runner)
 
 
 class LiveInvocationTest(unittest.TestCase):
+    def test_fixture_failure_artifacts_and_no_invocation(self):
+        for baseline_code, patched_code in [(1, 0), (0, 2)]:
+            with self.subTest(baseline=baseline_code, patched=patched_code), tempfile.TemporaryDirectory() as output:
+                baseline = subprocess.CompletedProcess([], baseline_code, 'baseline diagnostics\n')
+                patched = subprocess.CompletedProcess([], patched_code, 'patched diagnostics\n')
+                with mock.patch.object(runner, 'prepare', return_value=(None, None, baseline, patched)), \
+                     mock.patch.object(runner, 'run_pi') as live:
+                    args = ['--live', '--case', 'clean-refactor', '--output', output]
+                    self.assertEqual(runner.main(args), 1)
+                    live.assert_not_called()
+                    artifact = Path(output) / 'clean-refactor-1'
+                    self.assertEqual((artifact / 'baseline.txt').read_text(), baseline.stdout)
+                    self.assertEqual((artifact / 'patched.txt').read_text(), patched.stdout)
+                    self.assertEqual(json.loads((artifact / 'result.json').read_text()), {
+                        'case': 'clean-refactor', 'repeat': 1, 'exit_code': None,
+                        'baseline_exit_code': baseline_code, 'patched_exit_code': patched_code,
+                    })
+                    with self.assertRaises(FileExistsError):
+                        runner.main(args)
+                    live.assert_not_called()
+                    self.assertEqual((artifact / 'baseline.txt').read_text(), baseline.stdout)
+
     def test_prompt_flags_and_log_path(self):
         invocations = []
 
