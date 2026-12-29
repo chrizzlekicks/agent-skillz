@@ -25,13 +25,13 @@ For each one, start a subagent with the full text of `references/reviewer-contra
 
 ## 2. Merge
 
-Merge findings that one code change would fix. Keep the strongest scenario and clearest location; fold the rest in as evidence.
+Merge findings that one code change would fix. Keep the strongest scenario and clearest location; fold the rest in as evidence. A weakened test or coverage gap protecting against the same reported functional root cause is supporting evidence, not a separate comment; preserve any required test repair in the merged finding. Keep independently grounded coverage gaps.
 
 Then drop findings with no consequence, as step 4 defines it, so they are not tested. When in doubt, keep the finding.
 
 ## 3. Validate
 
-For every remaining finding that claims a defect, whatever severity label the review agent gave it:
+For every remaining finding that claims a defect, whatever severity label the review agent gave it, verify that the reviewed diff introduces or worsens the claimed issue. For functional defect claims, compare with the base ref where needed; a reproduced pre-existing failure alone is not enough. For coverage gaps or doc mismatches, show that the diff introduced or worsened the gap or mismatch.
 
 1. Run the `assumption-challenger` skill (`../assumption-challenger/SKILL.md`, relative to this skill's directory) once for the finding. Go through its six counter-arguments. Use only the outcome: a counter-argument that holds (for example, an ADR says the behaviour is intended, or another code path produces the same symptom) makes the finding refuted. Ignore the percentage it computes. Write down the six answers for each finding before testing it.
 2. Unless the finding is about a missing test or a doc mismatch, try to reproduce it with a test:
@@ -39,7 +39,7 @@ For every remaining finding that claims a defect, whatever severity label the re
    2. Append it temporarily to the real test file, so the helpers are the real ones. Do not use a separate scratch file with copied helpers.
    3. Run it through a cheap subagent if available, otherwise yourself. Then restore the file with `git checkout -- <file>` (or delete a new file) and confirm `git status --short` is empty.
    4. Keep the test source and the exact failure text.
-3. For a missing-test finding, check it against the base ref: only a gap this PR introduces or makes worse counts. Do not just read the code. Break the code the finding says is unprotected, in the smallest way its failure scenario describes, and run only the tests of the module that owns that code. Restore the file as in step 2.3.
+3. For a missing-test finding, check it against the base ref: only a gap this PR introduces or makes worse counts. It need not reproduce a current bug, but must show a supported contract, a plausible regression and why existing tests miss it. A surviving mutation alone does not establish that the diff introduced or worsened the gap. Do not just read the code. Break the code the finding says is unprotected, in the smallest way its failure scenario describes, and run only the tests of the module that owns that code. Restore the file as in step 2.3.
    - If any existing test fails, the behaviour is already covered: drop the finding as refuted, and record which test caught it.
    - If no test fails, keep the finding and classify it as verified by breaking.
    - If running the tests is not possible, read the code and tests instead and say so in the report.
