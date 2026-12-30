@@ -1,7 +1,5 @@
-#!/usr/bin/env python3
 """Run offline fixture checks or opt-in, manually graded pi reviews."""
 
-import argparse
 import base64
 import json
 import os
@@ -9,12 +7,10 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
-import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent.parent / "agentic-pr-review"
-sys.path.insert(0, str(HERE.parent))
 import harness
 
 TIMEOUT = 300
@@ -98,24 +94,9 @@ def prepare(case, root):
     return repo, env, baseline, patched
 
 
-def main(argv=None):
+def run_evaluation(args, parser):
     global TIMEOUT
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--live', action='store_true', help='run pi (may incur costs)')
-    parser.add_argument('--case', help='run one case ID')
-    parser.add_argument('--repeat', type=int, default=1, help='fresh runs per case')
-    parser.add_argument('--output', type=Path, help='live artifacts directory (must be outside the fixture repo)')
-    parser.add_argument('--model', help='pi model for live runs (default: pi\'s configured model)')
-    parser.add_argument('--timeout', type=float, default=300, help='command timeout in seconds')
-    parser.add_argument('--command', help='external CLI command; prompt appended as one argument')
-    args = parser.parse_args(argv)
-    if args.timeout <= 0:
-        parser.error('--timeout must be positive')
-    if args.command and args.model:
-        parser.error('--model is only supported with pi')
     TIMEOUT = args.timeout
-    if args.repeat < 1:
-        parser.error('--repeat must be positive')
     cases = json.loads((HERE / 'cases.json').read_text())
     if args.case:
         cases = [case for case in cases if case['id'] == args.case]
@@ -194,11 +175,3 @@ def main(argv=None):
                     failed = True
     print(f'Summary: {len(cases) * args.repeat} runs, ' + ('one or more failed' if failed else 'all mechanical checks passed'))
     return int(failed)
-
-
-if __name__ == '__main__':
-    try:
-        sys.exit(main())
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
-        print(f'error: {exc}', file=sys.stderr)
-        sys.exit(1)

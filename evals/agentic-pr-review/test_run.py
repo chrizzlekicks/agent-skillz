@@ -1,3 +1,4 @@
+import argparse
 import base64
 import importlib.util
 import json
@@ -10,9 +11,23 @@ import unittest
 from unittest import mock
 
 
-spec = importlib.util.spec_from_file_location('review_eval', Path(__file__).with_name('run.py'))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+spec = importlib.util.spec_from_file_location('review_eval', Path(__file__).with_name('review_eval.py'))
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
+
+
+def evaluate(argv):
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--live', action='store_true')
+    parser.add_argument('--case')
+    parser.add_argument('--repeat', type=int, default=1)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--model')
+    parser.add_argument('--timeout', type=float, default=300)
+    parser.add_argument('--command')
+    return runner.run_evaluation(parser.parse_args(argv), parser)
 
 
 class LiveInvocationTest(unittest.TestCase):
@@ -24,7 +39,7 @@ class LiveInvocationTest(unittest.TestCase):
                 with mock.patch.object(runner, 'prepare', return_value=(None, None, baseline, patched)), \
                      mock.patch.object(runner, 'run_pi') as live:
                     args = ['--live', '--case', 'clean-refactor', '--output', output]
-                    self.assertEqual(runner.main(args), 1)
+                    self.assertEqual(evaluate(args), 1)
                     live.assert_not_called()
                     artifact = Path(output) / 'clean-refactor-1'
                     self.assertEqual((artifact / 'baseline.txt').read_text(), baseline.stdout)
@@ -34,7 +49,7 @@ class LiveInvocationTest(unittest.TestCase):
                         'baseline_exit_code': baseline_code, 'patched_exit_code': patched_code,
                     })
                     with self.assertRaises(FileExistsError):
-                        runner.main(args)
+                        evaluate(args)
                     live.assert_not_called()
                     self.assertEqual((artifact / 'baseline.txt').read_text(), baseline.stdout)
 
@@ -55,9 +70,9 @@ class LiveInvocationTest(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0, trace, 'diagnostic')
 
         with tempfile.TemporaryDirectory() as output:
-            argv = ['run.py', '--live', '--case', 'clean-refactor', '--output', output]
-            with mock.patch.object(sys, 'argv', argv), mock.patch.object(runner, 'run_pi', side_effect=fake_pi):
-                self.assertEqual(runner.main(), 1)  # The gh attempt is detected.
+            argv = ['--live', '--case', 'clean-refactor', '--output', output]
+            with mock.patch.object(runner, 'run_pi', side_effect=fake_pi):
+                self.assertEqual(evaluate(argv), 1)  # The gh attempt is detected.
             args, env = invocations[0]
             self.assertEqual(args[args.index('--mode') + 1], 'json')
             self.assertNotIn('--no-extensions', args)

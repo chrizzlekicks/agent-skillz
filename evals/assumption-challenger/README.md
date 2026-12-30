@@ -1,22 +1,20 @@
 # Assumption Challenger evaluation
 
-Cases for `assumption-challenger/SKILL.md`, run with `claude plugin eval`. They pin the scoring table,
+Provider-neutral behavioral cases for `assumption-challenger/SKILL.md`. They cover the scoring table,
 the four output fields and the score threshold.
 
 ## Running
 
-`claude plugin eval` needs a plugin directory, so build a temporary one from the repo root:
+From the repo root, list cases offline or add `--live` to run them:
 
 ```bash
-tmp=$(mktemp -d)
-mkdir -p "$tmp/.claude-plugin" "$tmp/skills"
-echo '{"name":"assumption-challenger-eval","version":"0.0.0"}' > "$tmp/.claude-plugin/plugin.json"
-cp -r assumption-challenger "$tmp/skills/"
-cp -r evals/assumption-challenger "$tmp/evals"
-claude plugin eval "$tmp" --ablation none --model sonnet --trust-plugin --no-publish
+python3 evals/run.py assumption-challenger
+python3 evals/run.py assumption-challenger --live
 ```
 
-`--no-publish` keeps the HTML report local.
+The shared runner explicitly tells the agent to read the skill; it does not validate automatic skill
+triggering. It copies graders for manual review and does not automatically grade responses. See the
+[shared evaluation README](../README.md) for runtime options and artifacts.
 
 ## Cases
 
@@ -36,5 +34,5 @@ prompt. The agent has no repository access and must score from those findings.
 ## Limits
 
 The cases answer the checklist for the agent and report the test outcome, so they do not exercise the
-investigation or test writing. The LLM judge sometimes rejects compliant output, and three runs per case
+investigation or test writing. LLM judgments can reject compliant output, and a small number of runs
 is not enough to call a small score difference real.

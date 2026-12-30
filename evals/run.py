@@ -5,6 +5,7 @@ import importlib.util
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -30,14 +31,10 @@ def main(argv=None):
     if args.command and args.model:
         parser.error('--model is only supported with pi')
     if args.suite == 'agentic-pr-review':
-        spec = importlib.util.spec_from_file_location('review_eval', HERE / args.suite / 'run.py')
+        spec = importlib.util.spec_from_file_location('review_eval', HERE / args.suite / 'review_eval.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        forwarded = (['--live'] if args.live else []) + ['--repeat', str(args.repeat), '--timeout', str(args.timeout)]
-        for flag, value in [('--case', args.case), ('--output', args.output), ('--model', args.model), ('--command', args.command)]:
-            if value is not None:
-                forwarded += [flag, str(value)]
-        return module.main(forwarded)
+        return module.run_evaluation(args, parser)
     suite = HERE / args.suite
     cases = sorted(p.parent for p in suite.glob('*/prompt.md'))
     if args.case:
@@ -77,6 +74,6 @@ def main(argv=None):
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
         print(f'error: {exc}', file=sys.stderr)
         sys.exit(1)
